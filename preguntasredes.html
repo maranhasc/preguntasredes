@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuestionario de Redes - UAX</title>
+    <style>
+        :root {
+            --primary: #004a99;
+            --success: #28a745;
+            --danger: #dc3545;
+            --light: #f4f7f6;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--light); display: flex; justify-content: center; padding: 20px; }
+        #quiz-container { background: white; width: 100%; max-width: 700px; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h1 { color: var(--primary); text-align: center; font-size: 1.8rem; margin-bottom: 10px; }
+        #progress { text-align: center; margin-bottom: 20px; font-weight: bold; color: #666; }
+        #question-text { font-size: 1.2rem; margin-bottom: 20px; line-height: 1.5; color: #333; }
+        .option { display: block; width: 100%; padding: 15px; margin-bottom: 10px; border: 2px solid #ddd; border-radius: 8px; text-align: left; cursor: pointer; transition: all 0.2s; font-size: 1rem; background: none; }
+        .option:hover { background-color: #f0f4f8; border-color: var(--primary); }
+        .option.correct { background-color: #d4edda; border-color: var(--success); color: #155724; }
+        .option.incorrect { background-color: #f8d7da; border-color: var(--danger); color: #721c24; }
+        #feedback { margin-top: 20px; padding: 15px; border-radius: 8px; display: none; font-weight: bold; text-align: center; }
+        #next-btn { display: block; width: 100%; padding: 15px; margin-top: 20px; background-color: var(--primary); color: white; border: none; border-radius: 8px; font-size: 1.1rem; cursor: pointer; display: none; }
+        #next-btn:hover { background-color: #003366; }
+        #results-screen { text-align: center; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <h1>Cuestionario de Redes</h1>
+    <div id="progress">Pregunta 1 de 100</div>
+    
+    <div id="quiz-content">
+        <div id="question-text">Cargando pregunta...</div>
+        <div id="options-container"></div>
+        <div id="feedback"></div>
+        <button id="next-btn" onclick="nextQuestion()">Siguiente Pregunta</button>
+    </div>
+
+    <div id="results-screen">
+        <h2>¡Cuestionario Terminado!</h2>
+        <p id="score-text"></p>
+        <button onclick="location.reload()" style="padding: 10px 20px; cursor: pointer;">Reiniciar Test</button>
+    </div>
+</div>
+
+<script>
+    // Base de datos de preguntas extraída de las fuentes [1, 2, 4, 6, 8, 10, 15]
+    const questions = [
+        // TEMA 1: DISPOSITIVOS
+        { q: "¿Cuál es la función principal de los dispositivos de interconexión?", options: ["Almacenar datos", "Permitir la comunicación entre dispositivos y redes", "Ejecutar aplicaciones", "Gestionar el SO"], correct: 1 },
+        { q: "¿En qué capa del modelo OSI trabajan los repetidores?", options: ["Enlace de datos", "Red", "Física", "Aplicación"], correct: 2 },
+        { q: "¿Qué característica distingue a un hub de un switch?", options: ["El hub filtra por MAC", "El hub envía datos a todos los puertos", "El hub usa IP", "El hub trabaja en capa 3"], correct: 1 },
+        { q: "¿Cuál es la principal función de un bridge?", options: ["Conectar WiFi", "Filtrar tráfico basado en MAC", "Asignar IPs", "Gestionar servidores"], correct: 1 },
+        { q: "¿Qué dispositivo opera en la capa de red del modelo OSI?", options: ["Hub", "Switch L2", "Router", "Repetidor"], correct: 2 },
+        { q: "¿Qué tipo de dirección usa un switch para reenviar tramas en una LAN?", options: ["IP", "MAC", "DNS", "URL"], correct: 1 },
+                
+        // TEMA 1.2 y 1.3 - Dispositivos e Interconexión
+        { q: "¿Cuál es la función principal de los dispositivos de interconexión en una red?", options: ["Almacenar datos de los usuarios", "Permitir la comunicación entre diferentes dispositivos y redes", "Ejecutar aplicaciones en los servidores", "Gestionar el sistema operativo de los equipos"], correct: 1 },
+        { q: "¿En qué capa del modelo OSI trabajan los repetidores?", options: ["Capa de enlace de datos", "Capa de red", "Capa física", "Capa de aplicación"], correct: 2 },
+        { q: "¿Qué característica distingue principalmente a un hub frente a un switch?", options: ["El hub filtra tráfico por direcciones MAC", "El hub envía los datos a todos los puertos", "El hub utiliza direcciones IP", "El hub trabaja en la capa de red"], correct: 1 },
+        { q: "¿Cuál es una desventaja importante de los hubs?", options: ["No permiten conectar dispositivos", "Generan colisiones frecuentes en la red", "Son demasiado complejos de configurar", "Solo funcionan con redes inalámbricas"], correct: 1 },
+        { q: "¿Qué función realiza un repetidor en una red?", options: ["Almacenar paquetes", "Amplificar la señal para extender la distancia de transmisión", "Asignar direcciones IP", "Cifrar el tráfico de red"], correct: 1 },
+        { q: "¿Cuál de los siguientes dispositivos opera en la capa de red del modelo OSI?", options: ["Hub", "Switch", "Router", "Repetidor"], correct: 2 },
+        { q: "¿Qué dispositivo permite la comunicación entre diferentes redes?", options: ["Switch", "Hub", "Router", "Bridge"], correct: 2 },
+        { q: "¿Cuál es la función principal de una pasarela (gateway) en una red?", options: ["Conectar dispositivos dentro de la misma red", "Traducir protocolos entre redes diferentes", "Almacenar datos de red", "Aumentar la velocidad de transmisión"], correct: 1 },
+        { q: "¿En qué capas del modelo OSI pueden operar las pasarelas?", options: ["Solo en la capa física", "Solo en la capa de red", "En múltiples capas del modelo OSI", "Solo en la capa de transporte"], correct: 2 },
+        { q: "¿Qué tecnología permite que varios dispositivos de una red privada utilicen una sola IP pública?", options: ["DNS", "DHCP", "NAT", "ARP"], correct: 2 },
+        { q: "¿Qué significa QoS en redes?", options: ["Quantity of Service", "Quality of Security", "Quality of Service", "Query of System"], correct: 2 },
+        { q: "¿Qué parámetro de QoS mide el tiempo que tarda un paquete en llegar al destino?", options: ["Jitter", "Latencia", "Throughput", "Segmentación"], correct: 1 },
+
+        // TEMA 2.1 y 2.2 - Redes LAN, WiFi, VLAN
+        { q: "¿Cuál es la principal característica de una red LAN?", options: ["Cobertura global", "Alta latencia", "Área geográfica limitada", "Uso exclusivo de satélite"], correct: 2 },
+        { q: "¿Qué elemento permite segmentar una red en múltiples redes lógicas?", options: ["Router", "Switch", "VLAN", "Firewall"], correct: 2 },
+        { q: "¿Qué topología es la más utilizada actualmente en redes LAN?", options: ["Bus", "Anillo", "Estrella", "Malla completa"], correct: 2 },
+        { q: "¿Qué dispositivo opera principalmente en capa 2 del modelo OSI?", options: ["Router", "Switch", "Firewall", "Servidor"], correct: 1 },
+        { q: "¿Qué ventaja principal tienen las redes cableadas?", options: ["Mayor movilidad", "Mayor latencia", "Mayor estabilidad", "Menor seguridad"], correct: 2 },
+        { q: "¿Qué protocolo se utilizaba en Ethernet tradicional para gestionar colisiones?", options: ["CSMA/CA", "Token Passing", "CSMA/CD", "ALOHA"], correct: 2 },
+        { q: "El protocolo de las redes WiFi sigue el estándar:", options: ["802.3", "802.15", "802.14", "802.11"], correct: 3 },
+        { q: "El protocolo de acceso al medio de las redes inalámbricas es:", options: ["CSMA/CA", "Aloha puro", "MACAW", "CSMA"], correct: 0 },
+        { q: "¿Qué estándar define Ethernet?", options: ["IEEE 802.11", "IEEE 802.3", "IEEE 802.1", "IEEE 802.15"], correct: 1 },
+        { q: "¿Qué velocidad ofrece 100BASE-TX?", options: ["10 Mbps", "100 Mbps", "1 Gbps", "10 Gbps"], correct: 1 },
+        { q: "¿Qué técnica utiliza Ethernet para evitar colisiones en redes antiguas?", options: ["OFDMA", "CSMA/CD", "MIMO", "VLAN"], correct: 1 },
+        { q: "¿Qué significa 'full-duplex'?", options: ["Transmisión solo en una dirección", "Transmisión simultánea en ambas direcciones", "Uso de dos cables", "Comunicación inalámbrica"], correct: 1 },
+        { q: "¿Cuál es la distancia máxima típica en Ethernet sobre cobre?", options: ["10 m", "50 m", "100 m", "500 m"], correct: 2 },
+        { q: "Antes de la existencia de VLAN la pertenencia a una red local era:", options: ["Un criterio geográfico", "Un criterio lógico", "Un criterio económico", "Un criterio estructural"], correct: 0 },
+        { q: "Las VLAN se configuran:", options: ["No se pueden configurar, vienen impuestas por el fabricante", "Por software", "Por hardware y software", "Por hardware"], correct: 1 },
+        { q: "El protocolo VPN se utiliza para:", options: ["Proporcionar seguridad dentro de la red local", "Conectar redes locales físicamente alejadas", "Conectar redes locales físicamente cercanas", "Segmentar las redes locales"], correct: 1 },
+
+        // TEMA 3.1 y 3.2 - Cableado Estructurado
+        { q: "¿Cuál es la distancia máxima permitida para el cableado horizontal según la normativa ANSI/TIA/EIA-568?", options: ["70 metros", "80 metros", "90 metros", "100 metros"], correct: 2 },
+        { q: "¿Qué función principal cumple la sala de telecomunicaciones (TC) en un sistema de cableado estructurado?", options: ["Asegurar la conexión directa entre los dispositivos finales y el servidor", "Actuar como punto de acceso para el cableado vertical de todo el edificio", "Centralizar el cableado horizontal y alojar los equipos de interconexión", "Almacenar los servidores y dispositivos de telecomunicaciones para todo el edificio"], correct: 2 },
+        { q: "¿Qué es el cableado estructurado?", options: ["Un sistema de cableado provisional para redes pequeñas", "Un sistema de cableado diseñado de manera ordenada y estandarizada para transportar señales", "Un sistema exclusivo para telefonía analógica", "Un conjunto de cables sin necesidad de normas técnicas"], correct: 1 },
+        { q: "Las salas de equipos son:", options: ["El lugar donde se van a ubicar los servidores dentro del edificio", "El lugar por donde las líneas de comunicaciones entran en el edificio", "Las ubicaciones destinadas para los equipos finales utilizados por los usuarios", "El lugar donde se realizan las conexiones de los sistemas intermedios"], correct: 0 },
+        { q: "El uso del cableado estructurado se ha demostrado que:", options: ["Provoca menores tasas de fallos", "Facilita la movilidad del personal dentro de las oficinas", "La administración de la red es más sencilla", "Todas las respuestas son correctas"], correct: 3 },
+        { q: "¿Qué elemento del cableado estructurado corresponde al espacio donde se ubican los equipos del usuario final?", options: ["Sala de equipos", "Área de trabajo", "Acometida de entrada", "Cableado vertical"], correct: 1 },
+        { q: "¿Qué elementos forman parte del área de trabajo?", options: ["Servidores, firewalls y routers centrales", "Rosetas de conexión, latiguillos y adaptadores", "Conductos de entrada y arquetas", "SAIs, PDUs y sistemas de climatización"], correct: 1 },
+        { q: "¿Cuál es la función principal de un patch panel?", options: ["Alimentar eléctricamente los switches", "Terminar cables permanentes y permitir conexiones flexibles", "Refrigerar los servidores", "Convertir señales ópticas en eléctricas"], correct: 1 },
+        { q: "¿Qué anchura estándar tienen los racks de telecomunicaciones?", options: ["10 pulgadas", "15 pulgadas", "19 pulgadas", "24 pulgadas"], correct: 2 },
+        { q: "¿Cuánto mide una unidad de rack, denominada 1U?", options: ["22,25 mm", "44,45 mm", "60 mm", "100 mm"], correct: 1 },
+        { q: "La norma TIA-606 está relacionada con:", options: ["La administración e identificación de la infraestructura", "La climatización del CPD", "Los protocolos de enrutamiento", "La compresión de tráfico de voz"], correct: 0 },
+        { q: "El cableado que utilizaría entre los patch panel hasta los conectores de pared en un área de trabajo sería:", options: ["Horizontal", "Oblicuo", "Fibra óptica", "Vertical"], correct: 0 },
+
+        // UD4 - Encaminamiento Dinámico
+        { q: "El protocolo de encaminamiento interdominio es:", options: ["Encaminamiento basado en estado del camino", "Encaminamiento basado en vector de distancia", "Encaminamiento basado en estado del enlace", "Encaminamiento basado en vector camino"], correct: 3 },
+        { q: "La solución para evitar los problemas intrínsecos del protocolo vector de distancia consiste en:", options: ["Horizonte dividido y retorno envenenado", "Todas las respuestas son correctas", "Definición de infinito", "Horizonte dividido"], correct: 1 },
+        { q: "El protocolo vector camino tiene como misión:", options: ["Crear la tabla de encaminamiento interdominio", "Controlar el ancho de banda que utiliza el SA", "Controlar el acceso de la red a Internet", "Crear la tabla de encaminamiento intradominio"], correct: 0 },
+        { q: "La implementación del protocolo vector de distancia para ser usado en IPv6 es:", options: ["RIPv3", "RIPv6", "RIPng", "RIPv2 for IPv6"], correct: 2 },
+        { q: "El router que da acceso al AS (Sistema Autónomo) se conoce como:", options: ["Router gestor", "Router frontera", "Router externo", "Todas las respuestas son correctas"], correct: 1 },
+
+        // UD5 - IPv6 y Capas
+        { q: "El protocolo ICMP de una pila TCP/IP pertenece a la capa:", options: ["Red", "Transporte", "Enlace", "Aplicación"], correct: 0 },
+        { q: "Un puente transparente es un dispositivo de nivel:", options: ["2", "4", "1", "3"], correct: 0 },
+        { q: "Respecto a IPv6 señale la opción INCORRECTA:", options: ["Implementa mecanismos de seguridad", "Las direcciones IP tienen un tamaño de 64 bits", "Elimina la necesidad de realizar fragmentación", "Simplifica la estructura de la cabecera base"], correct: 1 },
+
+        // UD6 - Seguridad y Criptografía
+        { q: "El cifrado asimétrico:", options: ["Ninguna de las anteriores", "Es un cifrado inseguro", "Usa dos tipos de claves", "Usa una única clave pero algoritmos distintos"], correct: 2 },
+        { q: "En un intercambio Diffie-Hellman (DH):", options: ["Las partes pueden acordar una clave simétrica de sesión sin haberse comunicado antes de forma segura", "Su objetivo principal es firmar digitalmente documentos largos", "Ambos generan clave pública y privada para cifrar grandes volúmenes", "Se requiere compartir previamente una clave secreta"], correct: 0 },
+        { q: "¿Cuál de estos servicios NO lo aporta la firma digital por sí sola?", options: ["Confidencialidad de los datos", "No repudio", "Autenticidad del remitente", "Integridad del documento"], correct: 0 },
+        { q: "¿Cuál de los siguientes algoritmos se considera una implementación de cifrado asimétrico?", options: ["AES", "RSA", "3DES", "RC4"], correct: 1 },
+        { q: "Según lo visto, la principal finalidad de una función hash (ej. SHA-256) es:", options: ["Generar una salida de tamaño fijo para verificar la integridad", "Aumentar la velocidad de transmisión de datos", "Proporcionar claves de cifrado seguras", "Asegurar la confidencialidad del mensaje"], correct: 0 },
+        { q: "Cuando se desea intercambiar de forma segura una clave simétrica a través de un canal inseguro, se suele emplear:", options: ["Un canal VPN sin cifrado", "Cifrado asimétrico (ej. RSA) para enviar la clave simétrica", "Un protocolo DNS", "Funciones hash repetitivas"], correct: 1 },
+
+        // TEMA 1.3: PASARELAS Y QoS
+        { q: "¿Cuál es la función principal de una pasarela (gateway)?", options: ["Conectar dispositivos misma red", "Traducir protocolos entre redes diferentes", "Almacenar datos", "Aumentar velocidad"], correct: 1 },
+        { q: "¿Qué tecnología permite usar una sola IP pública para varios dispositivos privados?", options: ["DNS", "DHCP", "NAT", "ARP"], correct: 2 },
+        { q: "¿Qué significa QoS?", options: ["Quantity of Service", "Quality of Security", "Quality of Service", "Query System"], correct: 2 },
+        { q: "¿Qué parámetro de QoS mide la variación en el tiempo de llegada?", options: ["Latencia", "Jitter", "Ancho de banda", "Throughput"], correct: 1 },
+        { q: "¿Qué protocolo asigna automáticamente direcciones IP?", options: ["DHCP", "DNS", "TCP", "FTP"], correct: 0 },
+        { q: "¿Qué comando en Windows muestra la configuración IP?", options: ["tracert", "ipconfig", "ping", "nslookup"], correct: 1 },
+        { q: "¿Cuál es el tamaño de una dirección IPv4?", options: ["16 bits", "32 bits", "64 bits", "128 bits"], correct: 1 },
+        { q: "¿Cuál es el tamaño de una dirección IPv6?", options: ["32 bits", "64 bits", "128 bits", "256 bits"], correct: 2 },
+        
+        // TEMA 2: LAN, VLAN Y VPN
+        { q: "¿Qué permite una VLAN?", options: ["Crear redes físicas", "Crear redes lógicas dentro de una física", "Aumentar velocidad", "Eliminar routers"], correct: 1 },
+        { q: "¿Qué protocolo usa WiFi para evitar colisiones?", options: ["CSMA/CD", "CSMA/CA", "Token Ring", "ALOHA"], correct: 1 },
+        { q: "¿Qué estándar define a Ethernet?", options: ["802.11", "802.15", "802.3", "802.1Q"], correct: 2 },
+        { q: "¿Qué tecnología permite alimentar dispositivos por el cable de red?", options: ["VLAN", "PoE", "NAT", "SDN"], correct: 1 },
+        { q: "¿Qué arquitectura divide la red en Acceso, Distribución y Núcleo?", options: ["Plano", "Jerárquico", "Malla", "Cloud"], correct: 1 },
+        { q: "¿Qué estándar se usa para el etiquetado (tagging) de VLANs?", options: ["802.1Q", "802.3", "802.11", "TIA-568"], correct: 0 },
+        { q: "¿Qué significa MFA?", options: ["Multi File Access", "Multi Factor Authentication", "Main Frame", "Manual Firewall"], correct: 1 },
+        
+        // TEMA 3: CABLEADO ESTRUCTURADO
+        { q: "¿Qué es el cableado estructurado?", options: ["Cableado provisional", "Sistema ordenado y estandarizado para voz y datos", "Solo para telefonía", "Cables sin normas"], correct: 1 },
+        { q: "¿Distancia máxima del cableado horizontal permanente según TIA-568?", options: ["50m", "70m", "90m", "100m"], correct: 2 },
+        { q: "¿Qué subsistema interconecta salas de telecomunicaciones?", options: ["Horizontal", "Área de Trabajo", "Backbone vertical", "Entrada"], correct: 2 },
+        { q: "¿Qué anchura estándar tienen los racks?", options: ["10 pulgadas", "15 pulgadas", "19 pulgadas", "24 pulgadas"], correct: 2 },
+        { q: "¿Cuánto mide una unidad de rack (1U)?", options: ["22,25 mm", "44,45 mm", "60 mm", "100 mm"], correct: 1 },
+        { q: "¿Qué categoría soporta 10 Gbps hasta 100 metros?", options: ["Cat 5e", "Cat 6", "Cat 6A", "Cat 3"], correct: 2 },
+        { q: "¿Qué elemento de tierra define la norma TIA-607?", options: ["TMGB", "CPU", "VLAN", "UPS"], correct: 0 },
+        
+        // ENCAMINAMIENTO Y SEGURIDAD
+        { q: "¿Qué protocolo usa el número de saltos como métrica?", options: ["OSPF", "BGP", "RIP", "ICMP"], correct: 2 },
+        { q: "¿Qué algoritmo usa OSPF?", options: ["Bellman-Ford", "Dijkstra (Estado de enlace)", "Vector Camino", "MD5"], correct: 1 },
+        { q: "¿Qué protocolo se usa en Internet entre Sistemas Autónomos?", options: ["RIP", "OSPF", "BGP", "ARP"], correct: 2 },
+        { q: "¿Qué es una subred?", options: ["Red virtual", "División lógica de una red mayor", "Protocolo", "Servidor"], correct: 1 },
+        { q: "¿Qué servicio garantiza la integridad y autenticidad del emisor?", options: ["Cifrado", "Firma Digital", "Compresión", "DHCP"], correct: 1 },
+        { q: "¿Qué modelo propone 'no confiar nunca, verificar siempre'?", options: ["OSI", "TCP/IP", "Zero Trust", "VLAN"], correct: 2 }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let answered = false;
+
+    function loadQuestion() {
+        answered = false;
+        const q = questions[currentIdx];
+        document.getElementById("progress").innerText = `Pregunta ${currentIdx + 1} de ${questions.length}`;
+        document.getElementById("question-text").innerText = q.q;
+        const optionsDiv = document.getElementById("options-container");
+        optionsDiv.innerHTML = "";
+        
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "option";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsDiv.appendChild(btn);
+        });
+        
+        document.getElementById("feedback").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+    }
+
+    function checkAnswer(selectedIdx, btn) {
+        if (answered) return;
+        answered = true;
+        const correctIdx = questions[currentIdx].correct;
+        const options = document.getElementsByClassName("option");
+
+        if (selectedIdx === correctIdx) {
+            btn.classList.add("correct");
+            score++;
+            showFeedback("¡Correcto!", "success");
+        } else {
+            btn.classList.add("incorrect");
+            options[correctIdx].classList.add("correct");
+            showFeedback(`Incorrecto. La respuesta correcta es: ${questions[currentIdx].options[correctIdx]}`, "danger");
+        }
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function showFeedback(text, type) {
+        const f = document.getElementById("feedback");
+        f.innerText = text;
+        f.style.display = "block";
+        f.style.backgroundColor = type === "success" ? "#d4edda" : "#f8d7da";
+        f.style.color = type === "success" ? "#155724" : "#721c24";
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById("quiz-content").style.display = "none";
+        document.getElementById("results-screen").style.display = "block";
+        document.getElementById("score-text").innerText = `Has acertado ${score} de ${questions.length} preguntas. (${Math.round(score/questions.length*100)}%)`;
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
